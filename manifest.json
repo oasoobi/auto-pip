@@ -1,0 +1,45 @@
+{
+  "manifest_version": 3,
+  "name": "Auto PiP on Tab Switch",
+  "version": "1.1",
+  "description": "タブ切り替え時に動画を自動でPicture-in-Pictureにします",
+  "permissions": ["storage"],
+  "background": {
+    "service_worker": "background.js"
+  },
+  "action": {
+    "default_title": "Auto PiP",
+    "default_popup": "popup.html"
+  },
+  "content_scripts": [
+    {
+      "matches": [
+        "https://www.youtube.com/*",
+        "https://www.netflix.com/*",
+        "https://abema.tv/*",
+        "https://tver.jp/*",
+        "https://www.primevideo.com/*",
+        "https://www.amazon.co.jp/*",
+        "https://www.amazon.com/*"
+      ],
+      "js": ["bridge.js"],
+      "run_at": "document_start",
+      "all_frames": true
+    },
+    {
+      "matches": [
+        "https://www.youtube.com/*",
+        "https://www.netflix.com/*",
+        "https://abema.tv/*",
+        "https://tver.jp/*",
+        "https://www.primevideo.com/*",
+        "https://www.amazon.co.jp/*",
+        "https://www.amazon.com/*"
+      ],
+      "js": ["content.js"],
+      "run_at": "document_start",
+      "all_frames": true,
+      "world": "MAIN"
+    }
+  ]
+}

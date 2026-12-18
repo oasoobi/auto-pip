@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html>
+  <head>
+    <meta charset="utf-8" />
+    <style>
+      :root {
+        --bg: #ffffff;
+        --card: #f2f2f7;
+        --fg: #1d1d1f;
+        --sub: #86868b;
+        --line: #e0e0e5;
+        --off: #d1d1d6;
+        --on: #34c759;
+      }
+      @media (prefers-color-scheme: dark) {
+        :root {
+          --bg: #1c1c1e;
+          --card: #2c2c2e;
+          --fg: #f5f5f7;
+          --sub: #98989d;
+          --line: #3a3a3c;
+          --off: #48484a;
+          --on: #30d158;
+        }
+      }
+
+      * { box-sizing: border-box; }
+      body {
+        margin: 0;
+        width: 270px;
+        padding: 14px;
+        background: var(--bg);
+        color: var(--fg);
+        font: 14px/1.4 system-ui, -apple-system, "Segoe UI", "Hiragino Sans", sans-serif;
+      }
+
+      .card {
+        background: var(--card);
+        border-radius: 12px;
+        padding: 0 14px;
+      }
+      .card + .card { margin-top: 12px; }
+
+      .row {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        padding: 11px 0;
+        cursor: pointer;
+        user-select: none;
+      }
+      .row + .row { border-top: 1px solid var(--line); }
+
+      .title { font-weight: 600; font-size: 15px; }
+      .desc { font-size: 12px; color: var(--sub); margin-top: 1px; }
+
+      .section-label {
+        margin: 14px 4px 6px;
+        font-size: 12px;
+        color: var(--sub);
+      }
+
+      #sites { transition: opacity 0.2s; }
+      #sites.off { opacity: 0.4; pointer-events: none; }
+
+      .switch {
+        position: relative;
+        flex: none;
+        width: 44px;
+        height: 26px;
+      }
+      .switch input {
+        position: absolute;
+        inset: 0;
+        margin: 0;
+        opacity: 0;
+        cursor: pointer;
+        z-index: 1;
+      }
+      .track {
+        position: absolute;
+        inset: 0;
+        border-radius: 13px;
+        background: var(--off);
+        transition: background 0.2s;
+      }
+      .track::after {
+        content: "";
+        position: absolute;
+        top: 2px;
+        left: 2px;
+        width: 22px;
+        height: 22px;
+        border-radius: 50%;
+        background: #fff;
+        box-shadow: 0 1px 3px rgba(0, 0, 0, 0.3);
+        transition: transform 0.2s;
+      }
+      .switch input:checked + .track { background: var(--on); }
+      .switch input:checked + .track::after { transform: translateX(18px); }
+      .switch input:focus-visible + .track {
+        outline: 2px solid var(--on);
+        outline-offset: 2px;
+      }
+
+      #exclusive { transition: opacity 0.2s; }
+      #exclusive.off { opacity: 0.4; pointer-events: none; }
+
+      .row.sub {
+        padding-left: 14px;
+        font-size: 13px;
+        color: var(--sub);
+      }
+      .row.disabled { opacity: 0.4; pointer-events: none; }
+    </style>
+  </head>
+  <body>
+    <div class="card">
+      <label class="row">
+        <div>
+          <div class="title">自動PiP</div>
+          <div class="desc" id="state"></div>
+        </div>
+        <span class="switch">
+          <input type="checkbox" id="toggle" />
+          <span class="track"></span>
+        </span>
+      </label>
+    </div>
+
+    <div class="section-label">サイト別</div>
+    <div class="card" id="sites"></div>
+
+    <div class="section-label">オプション</div>
+    <div class="card" id="options"></div>
+    <div class="section-label">同じサイトで1つだけ再生</div>
+    <div class="card" id="exclusive"></div>
+
+    <script src="popup.js"></script>
+  </body>
+</html>
