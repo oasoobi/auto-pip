@@ -6,17 +6,25 @@ const SITES = [
   { id: "prime", label: "Prime Video" },
 ];
 
-const toggle = document.getElementById("toggle");
-const stateEl = document.getElementById("state");
-const sitesEl = document.getElementById("sites");
-
-let state = {
-  enabled: true, sites: {}, takeover: true,
+const DEFAULTS = {
+  enabled: true,
+  sites: {},
+  takeover: true,
   exclusive: { youtube: true },
   youtube: { skipShorts: true },
 };
 
-const createRow = (label, checked, onChange) => {
+const toggle = document.getElementById("toggle");
+const stateEl = document.getElementById("state");
+const sitesEl = document.getElementById("sites");
+const optionsEl = document.getElementById("options");
+const exclusiveEl = document.getElementById("exclusive");
+
+let state = structuredClone(DEFAULTS);
+const refs = { site: {}, exclusive: {}, takeover: null, skip: null, skipRow: null };
+
+// スイッチ付きの行を作る(row と input を返す)
+const createRow = (label, onChange) => {
   const row = document.createElement("label");
   row.className = "row";
 
@@ -28,7 +36,6 @@ const createRow = (label, checked, onChange) => {
 
   const input = document.createElement("input");
   input.type = "checkbox";
-  input.checked = checked;
   input.addEventListener("change", () => onChange(input.checked));
 
   const track = document.createElement("span");
@@ -36,79 +43,79 @@ const createRow = (label, checked, onChange) => {
 
   sw.append(input, track);
   row.append(name, sw);
-  return row;
+  return { row, input };
 };
 
-const render = () => {
-  toggle.checked = state.enabled;
-  stateEl.textContent = state.enabled
-    ? "タブを切り替えるとPiPで再生"
-    : "オフ";
-  sitesEl.classList.toggle("off", !state.enabled);
-  chrome.action.setBadgeText({ text: state.enabled ? "" : "OFF" });
-
-  sitesEl.innerHTML = "";
+// 画面を最初に1回だけ作る
+const build = () => {
   for (const s of SITES) {
-    sitesEl.appendChild(
-      createRow(s.label, state.sites[s.id] !== false, (checked) => {
-        state.sites[s.id] = checked;
-        chrome.storage.sync.set({ sites: state.sites });
-        if (s.id === "youtube") render();
-      })
-    );
+    const { row, input } = createRow(s.label, (checked) => {
+      state.sites[s.id] = checked;
+      chrome.storage.sync.set({ sites: state.sites });
+      update();
+    });
+    refs.site[s.id] = input;
+    sitesEl.appendChild(row);
 
+    // YouTubeだけサブ設定
     if (s.id === "youtube") {
-      const sub = createRow(
-        "ショート動画ではPiPにしない",
-        state.youtube.skipShorts !== false,
-        (checked) => {
-          state.youtube.skipShorts = checked;
-          chrome.storage.sync.set({ youtube: state.youtube });
-        }
-      );
-      sub.classList.add("sub");
-      if (state.sites.youtube === false) sub.classList.add("disabled");
-      sitesEl.appendChild(sub);
+      const sub = createRow("ショート動画ではPiPにしない", (checked) => {
+        state.youtube.skipShorts = checked;
+        chrome.storage.sync.set({ youtube: state.youtube });
+      });
+      sub.row.classList.add("sub");
+      refs.skip = sub.input;
+      refs.skipRow = sub.row;
+      sitesEl.appendChild(sub.row);
     }
   }
 
-  const optionsEl = document.getElementById("options");
-  optionsEl.innerHTML = "";
-  optionsEl.appendChild(
-    createRow("別タブで再生したら前のタブを止める", state.takeover !== false, (checked) => {
-      state.takeover = checked;
-      chrome.storage.sync.set({ takeover: checked });
-      render();
-    })
-  );
+  const takeover = createRow("別タブで再生したら前のタブを止める", (checked) => {
+    state.takeover = checked;
+    chrome.storage.sync.set({ takeover: checked });
+    update();
+  });
+  refs.takeover = takeover.input;
+  optionsEl.appendChild(takeover.row);
 
-  const exclusiveEl = document.getElementById("exclusive");
-  exclusiveEl.classList.toggle("off", state.takeover === false);
-  exclusiveEl.innerHTML = "";
   for (const s of SITES) {
-    exclusiveEl.appendChild(
-      createRow(s.label, state.exclusive[s.id] === true, (checked) => {
-        state.exclusive[s.id] = checked;
-        chrome.storage.sync.set({ exclusive: state.exclusive });
-      })
-    );
+    const { row, input } = createRow(s.label, (checked) => {
+      state.exclusive[s.id] = checked;
+      chrome.storage.sync.set({ exclusive: state.exclusive });
+    });
+    refs.exclusive[s.id] = input;
+    exclusiveEl.appendChild(row);
   }
 };
 
-chrome.storage.sync.get(
-  {
-    enabled: true, sites: {}, takeover: true,
-    exclusive: { youtube: true },
-    youtube: { skipShorts: true },
-  },
-  (v) => {
-    state = v;
-    render();
+// 状態を画面に反映する(要素は作り直さない)
+const update = () => {
+  toggle.checked = state.enabled;
+  stateEl.textContent = state.enabled ? "タブを切り替えるとPiPで再生" : "オフ";
+  sitesEl.classList.toggle("off", !state.enabled);
+
+  chrome.action.setBadgeText({ text: state.enabled ? "" : "OFF" });
+  chrome.action.setBadgeBackgroundColor({ color: "#FF0033" });
+
+  for (const s of SITES) {
+    refs.site[s.id].checked = state.sites[s.id] !== false;
+    refs.exclusive[s.id].checked = state.exclusive[s.id] === true;
   }
-);
+  refs.skip.checked = state.youtube.skipShorts !== false;
+  refs.skipRow.classList.toggle("disabled", state.sites.youtube === false);
+
+  refs.takeover.checked = state.takeover !== false;
+  exclusiveEl.classList.toggle("off", state.takeover === false);
+};
 
 toggle.addEventListener("change", () => {
   state.enabled = toggle.checked;
   chrome.storage.sync.set({ enabled: state.enabled });
-  render();
+  update();
+});
+
+chrome.storage.sync.get(DEFAULTS, (v) => {
+  state = v;
+  build();
+  update();
 });
